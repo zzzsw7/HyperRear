@@ -20,8 +20,10 @@ android {
         applicationId = "com.yzc26623.HyperRear"
         minSdk = 35
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.0-alpha"
+        // 发布流水线把发布用的版本号传进来：装上的包和被发布的 tag 必须一致，
+        // 否则扩展页会一直把同一个 release 当成"有更新"。
+        versionCode = System.getenv("MC_VERSION_CODE")?.toIntOrNull() ?: 2
+        versionName = System.getenv("MC_VERSION_NAME") ?: "0.1.0-alpha"
     }
     signingConfigs {
         if (releaseStorePath != null) {

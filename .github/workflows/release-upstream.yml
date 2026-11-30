@@ -61,19 +61,22 @@ jobs:
           SIGNING_STORE_PASSWORD: android
           SIGNING_KEY_ALIAS: androiddebugkey
           SIGNING_KEY_PASSWORD: android
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
+          # 版本号和 release tag 保持一致：`0.1.0-alpha-<run>`
+          VER="${UPSTREAM_TAG#v}-$RUN_NUMBER"
+          echo "VER=$VER" >> "$GITHUB_ENV"
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          MC_VERSION_NAME="$VER" MC_VERSION_CODE="$((2 + RUN_NUMBER))" \
+            ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Prepare asset
         if: steps.upstream.outputs.skip == '0'
-        env:
-          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
         run: |
-          OUT="${UPSTREAM_TAG#v}-${{ github.run_number }}"
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/HyperRear-$OUT.apk"
-          echo "TAG=v$OUT" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "out/HyperRear-$VER.apk"
+          echo "TAG=v$VER" >> "$GITHUB_ENV"
           ls -l out
 
       - name: Publish release
