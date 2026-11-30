@@ -130,16 +130,17 @@ class LensRing(private val dens: Float) {
 
     companion object {
         // The lenses are the same hardware on every model, so their position is absolute pixels
-        // and not a share of the screen: the lenses sit in the left camera strip, both 279px apart,
-        // with a radius of 128.7px. Measured on the 17 Pro's rear wallpaper preview (904 x 572,
-        // centre (147.8, 146.5), radius 128.7); the 17 Pro Max's screen is 976 x 596 and its
-        // cutout reports the same strip (0..296 wide), so the centre stays at 148 and the lenses
-        // stay 146.5 / 425.5 from the top. Scaling those by the screen's height, as this used to,
-        // put the rings 6px low and 6px large and 12px right of the lens on the bigger panel.
+        // and not a share of the screen. The values below are MiBackscreen's calibrated profile
+        // for the 17 Pro Max (its "popsicle" device, 976 x 596): the camera module is the rect
+        // (7.5, 8)-(288.5, 588) and each lens is a circle 281 wide - centres (148, 149) and
+        // (148, 447), radius 140.5. The 17 Pro (its "pandora", 904 x 572) puts them at the same
+        // 148-ish x with a slightly smaller module, so 148/149/447/140.5 is what a 17 Pro Max
+        // needs; scaling the 17 Pro's numbers by the screen's height, as this used to, put the
+        // rings 6px low, 6px large and 12px right of the lens.
         private const val X_PX = 148f
-        private const val TOP_PX = 146.5f
-        private const val BOTTOM_PX = 425.5f
-        private const val R_PX = 128.7f
+        private const val TOP_PX = 149f
+        private const val BOTTOM_PX = 447f
+        private const val R_PX = 140.5f
         const val BLUR_DP = 10f
         private const val STROKE_DP = 3f
         private const val GAP_DP = 0f
