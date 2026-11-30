@@ -72,7 +72,7 @@ jobs:
           OUT="${TAG#v}-${{ github.run_number }}"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/HyperRear-$OUT.apk"
-          echo "tag=v$OUT" >> "$GITHUB_ENV"
+          echo "TAG=v$OUT" >> "$GITHUB_ENV"
           ls -l out
 
       - name: Publish release
