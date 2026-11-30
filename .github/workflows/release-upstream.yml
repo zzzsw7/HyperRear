@@ -31,9 +31,14 @@ jobs:
           TAG=$(gh api 'repos/Lewewe/HyperRear/releases?per_page=5' --jq '[.[] | select(.draft | not)][0].tag_name' 2>/dev/null || true)
           gh api 'repos/Lewewe/HyperRear/releases?per_page=5' --jq '[.[] | select(.draft | not)][0].body // ""' > upstream-notes.md 2>/dev/null || : > upstream-notes.md
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # 版本号只留数字三段（0.1.0），再接一个递增的编号 → 0.1.0.<n>。
+          # HMC 扩展页的比较是"按段转数字"：纯数字段既能和装着的 0.1.0-alpha.12 比出大小，
+          # 也不会被 "-alpha" 那种预发布段搅乱。
+          BASE=$(printf '%s' "${TAG#v}" | cut -d- -f1)
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
           if [ -z "$TAG" ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
-          elif gh release list --repo "$GITHUB_REPOSITORY" --limit 50 | awk '{print $1}' | grep -q "^v\?${TAG#v}\." ; then
+          elif gh release list --repo "$GITHUB_REPOSITORY" --limit 50 | awk '{print $1}' | grep -q "^v\?${BASE}\." ; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
           else
             echo "skip=0" >> "$GITHUB_OUTPUT"
@@ -76,12 +81,13 @@ jobs:
           SIGNING_KEY_ALIAS: androiddebugkey
           SIGNING_KEY_PASSWORD: android
           UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          BASE: ${{ steps.upstream.outputs.base }}
         run: |
           # epoch 分钟：构建和发布共用一条单调版本线（run_number 是每个 workflow 各自的计数）。
           SUFFIX=$(($(date +%s) / 60))
           # 用点号接版本号（0.1.0-alpha.123）：HMC 的扩展页按 "-" 拆出预发布段再逐段比数字，
           # "alpha.123" vs "alpha.12" 能比出大小；用 "-123" 会被整段当字符串，越长反而越乱。
-          VER="${UPSTREAM_TAG#v}.$SUFFIX"
+          VER="${BASE}.$SUFFIX"
           echo "VER=$VER" >> "$GITHUB_ENV"
           chmod +x gradlew
           MC_VERSION_NAME="$VER" MC_VERSION_CODE="$((2 + SUFFIX))" \
