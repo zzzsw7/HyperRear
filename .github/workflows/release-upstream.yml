@@ -1,0 +1,89 @@
+name: Release on upstream release
+
+# 上游发版后自动构建并发一个 release：HyperMusicCover-Enhanced 的扩展页读的是本仓库的
+# releases，tag 用 `<上游 tag>-<run>` 让版本号比装着的上游版更靠后（更新才提示得出来）。
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-upstream
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(curl -sS https://api.github.com/repos/Lewewe/HyperRear/releases/latest \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('tag_name',''))")
+          BODY=$(curl -sS https://api.github.com/repos/Lewewe/HyperRear/releases/latest \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('body') or '').replace('\r',''))")
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ -z "$TAG" ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          elif gh release list --repo "$GITHUB_REPOSITORY" --limit 50 | awk '{print $1}' | grep -q "^v\?${TAG#v}-"; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+          printf '%s\n' "$BODY" > upstream-notes.md
+          echo "upstream=$TAG"
+
+      - uses: actions/setup-java@v4
+        if: steps.upstream.outputs.skip == '0'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept Android SDK licenses
+        if: steps.upstream.outputs.skip == '0'
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+
+      - name: Build release
+        if: steps.upstream.outputs.skip == '0'
+        env:
+          SIGNING_STORE_FILE: ci/debug.keystore
+          SIGNING_STORE_PASSWORD: android
+          SIGNING_KEY_ALIAS: androiddebugkey
+          SIGNING_KEY_PASSWORD: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare asset
+        if: steps.upstream.outputs.skip == '0'
+        run: |
+          TAG="${{ steps.upstream.outputs.tag }}"
+          OUT="${TAG#v}-${{ github.run_number }}"
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/HyperRear-$OUT.apk"
+          echo "tag=v$OUT" >> "$GITHUB_ENV"
+          ls -l out
+
+      - name: Publish release
+        if: steps.upstream.outputs.skip == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$tag" \
+            --prerelease \
+            --notes-file upstream-notes.md \
+            "out/HyperRear-${tag#v}.apk"
