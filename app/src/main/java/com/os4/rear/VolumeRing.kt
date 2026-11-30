@@ -14,6 +14,7 @@ import android.graphics.Shader
 import android.media.AudioManager
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import kotlin.math.roundToInt
 
 /**
  * The music volume as a ring round the top camera, shown on a volume change: it comes out of the
@@ -104,6 +105,9 @@ class LensRing(private val dens: Float) {
     private val node = RenderNode("lensRing")
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.argb(70, 255, 255, 255) }
     private val level = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE }
+    /** Reused blur effect: a fresh one per frame is an allocation per frame. */
+    private var blurStep = -2f
+    private var blurEffect: RenderEffect? = null
 
     /** [w] x [h] is the whole rear screen; [lensY] the lens centre in pixels from its top. */
     fun draw(c: Canvas, w: Float, h: Float, lensY: Float, shown: Float, frac: Float) {
@@ -118,7 +122,15 @@ class LensRing(private val dens: Float) {
         level.strokeWidth = stroke
         val blur = BLUR_DP * dens * (1f - shown)
         node.setPosition(0, 0, w.toInt(), h.toInt())
-        node.setRenderEffect(if (blur > 0.5f) RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL) else null)
+        // 每帧都 new 一个 RenderEffect 是白白的分配：动画里 blur 只在 0..10dp 之间缓慢变化，
+        // 按 0.25dp 的台阶复用一个就够，肉眼看不出来。
+        val step = if (blur <= 0.5f) -1f else (blur * 4f).roundToInt() / 4f
+        if (step != blurStep) {
+            blurStep = step
+            blurEffect = if (step < 0f) null
+            else RenderEffect.createBlurEffect(step, step, Shader.TileMode.DECAL)
+            node.setRenderEffect(blurEffect)
+        }
         node.alpha = shown
         val rc = node.beginRecording()
         try {
