@@ -41,6 +41,17 @@ jobs:
           
           echo "upstream=$TAG"
 
+      - name: Merge upstream
+        if: steps.upstream.outputs.skip == '0'
+        run: |
+          git config user.name "release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          git remote add upstream https://github.com/Lewewe/HyperRear.git || true
+          git fetch upstream main
+          # 先合并再构建：发出去的包 = 上游最新代码 + 我们的补丁；
+          # 冲突时这一步失败，不会构建也不会发版。
+          git merge --no-edit upstream/main
+
       - uses: actions/setup-java@v4
         if: steps.upstream.outputs.skip == '0'
         with:
