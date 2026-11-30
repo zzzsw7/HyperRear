@@ -43,8 +43,9 @@ jobs:
         run: |
           chmod +x gradlew
           # 普通构建也带上 run 号：装上去的版本名要能压过上一个，扩展页才不会反复提示更新。
-          MC_VERSION_NAME="0.1.0-alpha-${{ github.run_number }}" \
-          MC_VERSION_CODE="$((2 + ${{ github.run_number }}))" \
+          SUFFIX=$(($(date +%s) / 60))
+          MC_VERSION_NAME="0.1.0-alpha-$SUFFIX" \
+          MC_VERSION_CODE="$((2 + SUFFIX))" \
             ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK

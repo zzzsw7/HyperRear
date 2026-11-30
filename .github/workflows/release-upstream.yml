@@ -76,13 +76,13 @@ jobs:
           SIGNING_KEY_ALIAS: androiddebugkey
           SIGNING_KEY_PASSWORD: android
           UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          # 版本号和 release tag 保持一致：`0.1.0-alpha-<run>`
-          VER="${UPSTREAM_TAG#v}-$RUN_NUMBER"
+          # epoch 分钟：构建和发布共用一条单调版本线（run_number 是每个 workflow 各自的计数）。
+          SUFFIX=$(($(date +%s) / 60))
+          VER="${UPSTREAM_TAG#v}-$SUFFIX"
           echo "VER=$VER" >> "$GITHUB_ENV"
           chmod +x gradlew
-          MC_VERSION_NAME="$VER" MC_VERSION_CODE="$((2 + RUN_NUMBER))" \
+          MC_VERSION_NAME="$VER" MC_VERSION_CODE="$((2 + SUFFIX))" \
             ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Prepare asset
