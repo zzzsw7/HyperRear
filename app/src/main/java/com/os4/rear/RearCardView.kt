@@ -301,7 +301,7 @@ class RearCardView(
         player.draw(c, w - left, h, w)
         c.restore()
         volume.draw(c, w, h)
-        progress.draw(c, w, h, LensRing.BOTTOM_Y, player.ringShown, player.progressNow())
+        progress.draw(c, w, h, LensRing.bottomY(), player.ringShown, player.progressNow())
         // The bar and its times move on their own while playing.
         removeCallbacks(tick)
         if (RearMedia.running) postDelayed(tick, TICK_MS)

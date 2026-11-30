@@ -83,7 +83,7 @@ class VolumeRing(private val view: View) {
 
     /** [w] x [h] is the whole rear screen. */
     fun draw(c: Canvas, w: Float, h: Float) {
-        if (!frac.isNaN()) ring.draw(c, w, h, LensRing.TOP_Y, shown, frac)
+        if (!frac.isNaN()) ring.draw(c, w, h, LensRing.topY(), shown, frac)
     }
 
     companion object {
@@ -105,12 +105,12 @@ class LensRing(private val dens: Float) {
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.argb(70, 255, 255, 255) }
     private val level = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.WHITE }
 
-    /** [w] x [h] is the whole rear screen; [lensY] the lens centre's share of its height. */
+    /** [w] x [h] is the whole rear screen; [lensY] the lens centre in pixels from its top. */
     fun draw(c: Canvas, w: Float, h: Float, lensY: Float, shown: Float, frac: Float) {
         if (shown <= 0f || !c.isHardwareAccelerated) return
-        val cx = w * LENS_X
-        val cy = h * lensY
-        val lens = h * LENS_R
+        val cx = lensX()
+        val cy = lensY
+        val lens = lensR()
         val stroke = STROKE_DP * dens
         // Out of the lens: from under its edge to a gap beside it.
         val r = lens - stroke + (GAP_DP * dens + stroke * 1.5f) * shown
@@ -129,16 +129,48 @@ class LensRing(private val dens: Float) {
     }
 
     companion object {
-        // The top lens on the rear screen, measured off the rear wallpaper picker's preview
-        // (the card 1043 px wide there): centre (147.8, 146.5), radius 128.7 of 904 x 572.
-        const val LENS_X = 147.8f / 904f
-        const val TOP_Y = 146.5f / 572f
-        // shortcut: the lower lens taken as the top one mirrored about the middle; measure it
-        // off the same preview if the ring sits off it.
-        const val BOTTOM_Y = 1f - TOP_Y
-        const val LENS_R = 128.7f / 572f
+        // The lenses are the same hardware on every model, so their position is absolute pixels
+        // and not a share of the screen: the lenses sit in the left camera strip, both 279px apart,
+        // with a radius of 128.7px. Measured on the 17 Pro's rear wallpaper preview (904 x 572,
+        // centre (147.8, 146.5), radius 128.7); the 17 Pro Max's screen is 976 x 596 and its
+        // cutout reports the same strip (0..296 wide), so the centre stays at 148 and the lenses
+        // stay 146.5 / 425.5 from the top. Scaling those by the screen's height, as this used to,
+        // put the rings 6px low and 6px large and 12px right of the lens on the bigger panel.
+        private const val X_PX = 148f
+        private const val TOP_PX = 146.5f
+        private const val BOTTOM_PX = 425.5f
+        private const val R_PX = 128.7f
         const val BLUR_DP = 10f
         private const val STROKE_DP = 3f
         private const val GAP_DP = 0f
+
+        private var readAt = 0L
+        private var x = X_PX
+        private var top = TOP_PX
+        private var bottom = BOTTOM_PX
+        private var radius = R_PX
+
+        /** Live tuning, so a panel that sits differently can be dialled in without a rebuild. */
+        private fun refresh() {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - readAt < 1000L) return
+            readAt = now
+            x = prop("debug.hyperrear.lens_x", X_PX)
+            top = prop("debug.hyperrear.lens_y1", TOP_PX)
+            bottom = prop("debug.hyperrear.lens_y2", BOTTOM_PX)
+            radius = prop("debug.hyperrear.lens_r", R_PX)
+        }
+
+        private fun prop(name: String, fallback: Float): Float = runCatching {
+            val props = Class.forName("android.os.SystemProperties")
+            val raw = props.getMethod("get", String::class.java, String::class.java)
+                .invoke(null, name, "") as? String
+            raw?.toFloatOrNull() ?: fallback
+        }.getOrDefault(fallback)
+
+        fun lensX(): Float = run { refresh(); x }
+        fun topY(): Float = run { refresh(); top }
+        fun bottomY(): Float = run { refresh(); bottom }
+        fun lensR(): Float = run { refresh(); radius }
     }
 }
