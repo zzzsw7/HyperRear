@@ -27,10 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(curl -sS https://api.github.com/repos/Lewewe/HyperRear/releases/latest \
-            | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('tag_name',''))")
-          BODY=$(curl -sS https://api.github.com/repos/Lewewe/HyperRear/releases/latest \
-            | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('body') or '').replace('\r',''))")
+          TAG=$(gh api repos/Lewewe/HyperRear/releases/latest --jq .tag_name 2>/dev/null || true)
+          gh api repos/Lewewe/HyperRear/releases/latest --jq '.body // ""' > upstream-notes.md 2>/dev/null || : > upstream-notes.md
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if [ -z "$TAG" ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
@@ -39,7 +37,7 @@ jobs:
           else
             echo "skip=0" >> "$GITHUB_OUTPUT"
           fi
-          printf '%s\n' "$BODY" > upstream-notes.md
+          
           echo "upstream=$TAG"
 
       - uses: actions/setup-java@v4
@@ -81,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$tag" \
+          gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --title "$tag" \
             --prerelease \
