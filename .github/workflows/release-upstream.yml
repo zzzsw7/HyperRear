@@ -67,9 +67,10 @@ jobs:
 
       - name: Prepare asset
         if: steps.upstream.outputs.skip == '0'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
         run: |
-          TAG="${{ steps.upstream.outputs.tag }}"
-          OUT="${TAG#v}-${{ github.run_number }}"
+          OUT="${UPSTREAM_TAG#v}-${{ github.run_number }}"
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/HyperRear-$OUT.apk"
           echo "TAG=v$OUT" >> "$GITHUB_ENV"
@@ -82,7 +83,7 @@ jobs:
         run: |
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "$tag" \
+            --title "$TAG" \
             --prerelease \
             --notes-file upstream-notes.md \
-            "out/HyperRear-${tag#v}.apk"
+            "out/HyperRear-${TAG#v}.apk"
