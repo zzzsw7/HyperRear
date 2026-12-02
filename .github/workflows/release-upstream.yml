@@ -36,9 +36,15 @@ jobs:
           # 也不会被 "-alpha" 那种预发布段搅乱。
           BASE=$(printf '%s' "${TAG#v}" | cut -d- -f1)
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
-          if [ -z "$TAG" ]; then
-            echo "skip=1" >> "$GITHUB_OUTPUT"
-          elif gh release list --repo "$GITHUB_REPOSITORY" --limit 50 | awk '{print $1}' | grep -q "^v\?${BASE}\." ; then
+          # 是否已经为"这个上游 tag"发过版：看最近 release 正文里的 `upstream: <tag>` 行。
+          # 不能按 BASE 前缀判断——上游发 v0.2.0-beta / v1.3.1-fix 时 BASE 不变，会被误当成
+          # "已发过"而静默跳过，用户就永远收不到那一版。
+          SEEN=0
+          if [ -n "$TAG" ] && gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+               --jq '.[].body // ""' | grep -qxF "upstream: $TAG"; then
+            SEEN=1
+          fi
+          if [ -z "$TAG" ] || [ "$SEEN" = "1" ]; then
             echo "skip=1" >> "$GITHUB_OUTPUT"
           else
             echo "skip=0" >> "$GITHUB_OUTPUT"
@@ -115,10 +121,17 @@ jobs:
         if: steps.upstream.outputs.skip == '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          UPSTREAM: ${{ steps.upstream.outputs.tag }}
         run: |
+          # 正文第一行记下上游 tag：下一次运行就靠这一行判断"这一版发过了没有"。
+          {
+            echo "upstream: $UPSTREAM"
+            echo
+            cat upstream-notes.md
+          } > notes.md
           gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --title "$TAG" \
             --prerelease \
-            --notes-file upstream-notes.md \
+            --notes-file notes.md \
             "out/HyperRear-${TAG#v}.apk"
