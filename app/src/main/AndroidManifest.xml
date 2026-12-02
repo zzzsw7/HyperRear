@@ -10,5 +10,13 @@
             android:name=".Bridge"
             android:authorities="com.yzc26623.HyperRear.bridge"
             android:exported="true" />
+        <!-- Lets HMC-E start this process without root when HyperOS blocks the bridge (see Wake). -->
+        <activity
+            android:name=".Wake"
+            android:exported="true"
+            android:permission="com.yzc26623.HyperRear.permission.MANAGE_EXTENSION"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
     </application>
 </manifest>

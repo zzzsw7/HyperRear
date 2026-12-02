@@ -3,29 +3,32 @@
 <div align="center">
   <img src="docs/images/app-icon.png" alt="HyperRear 应用图标" width="128" height="128" />
   <h1>HyperRear</h1>
-  <p><strong>小米 17 Pro 系列背屏上的音乐播放器，所有应用都能用。</strong></p>
+  <p><strong>为小米 17 Pro 系列全面重新设计的背屏音乐播放器</strong></p>
   <p>
     <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="官方 Telegram 群组" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="https://t.me/HyperMusicCoverEnhancedChannel"><img alt="官方 Telegram 频道" src="https://img.shields.io/badge/Telegram-Official_channel-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="LICENSE"><img alt="AGPL-3.0 许可证" src="https://img.shields.io/badge/License-AGPL--3.0-ffaaa3?style=flat-square" /></a>
+    <a href="https://github.com/Lewewe/HyperRear">
+    <img src="https://img.shields.io/github/stars/Lewewe/HyperRear?style=for-the-badge&logo=github&label=Star&color=yellow" alt="在 GitHub 上 Star">
+    </a>
   </p>
 </div>
 
 > [!IMPORTANT]
-> HyperRear 是 **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** 的扩展，目前是早期 Alpha 版，首个版本 [0.1.0-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.1.0-alpha) 已在 Releases 页面发布。
+> HyperRear 是 **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** 的扩展，目前是早期 Alpha 版，最新版本 [0.2.0-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.2.0-alpha) 已在 Releases 页面发布。
 
-播放音乐时在背屏下滑，原本出现的是小米自带的音乐卡片，而且只有系统名单里的应用才有。HyperRear 把这里换成了自己的播放器，任何播放音乐的应用都能用，封面动画也和 HyperMusicCover-Enhanced 一样。
+播放音乐时在背屏下滑，原本出现的是小米自带的音乐卡片，而且只有系统名单里的应用才有。HyperRear 把它换成全面重新设计的背屏播放器：任何播放音乐的应用都能用，封面动画和 HyperMusicCover-Enhanced 一样，歌词和频谱由 HMC-E 提供。
 
 ## 功能
 
 | | |
 | --- | --- |
-| 🎵 **所有播放器** | 任何播放音乐的应用都会显示卡片 |
+| 🎵 **所有播放器** | 任何播放音乐的应用都会显示卡片，不再局限于小米的名单 |
 | 🖼️ **封面** | 暂停时缩小，切歌时翻转，和 HyperMusicCover-Enhanced 一样 |
 | 🎚️ **HyperOS 控件** | 系统自带的动画按钮和发光进度条，拖动进度条即可跳转 |
 | 🎤 **歌词与频谱** | 都来自 HyperMusicCover-Enhanced。点歌词按钮，封面就换成歌词 |
 | ⭕ **摄像头圆环** | 调音量时，上方摄像头周围会出现音量环。打开歌词时，进度条会变成下方摄像头周围的圆环 |
-| 🔔 **通知胶囊** | 新通知会从卡片右上角展开成一个胶囊，不再占满整个背屏 |
+| 🔔 **通知胶囊** | 像 iOS 灵动岛一样，新通知会从卡片右上角展开成一个胶囊，不再占满整个背屏 |
 | 🔋 **休息** | 一分钟无操作后，背屏会降低刷新率，等待时长可以自行调整 |
 | 🌫️ **封面背景** | 卡片背后是当前封面的模糊效果 |
 
@@ -60,4 +63,4 @@ Alpha 版，已在小米 17 Pro 上测试。HyperRear 适配的是背屏应用�
 
 - [Lewewe](https://github.com/Lewewe)：开发
 
-许可证：[AGPL-3.0](LICENSE)
+支持开发：[Ko-fi](https://ko-fi.com/yzc26623)（国际）· [爱发电](https://afdian.com/a/yzc26623)（中国大陆）· 许可证：[AGPL-3.0](LICENSE)

@@ -301,7 +301,8 @@ class RearCardView(
         player.draw(c, w - left, h, w)
         c.restore()
         volume.draw(c, w, h)
-        progress.draw(c, w, h, LensRing.bottomY(), player.ringShown, player.progressNow())
+        // true = the lower lens (the progress ring sits round the bottom camera).
+        progress.draw(c, w, h, true, player.ringShown, player.progressNow())
         // The bar and its times move on their own while playing.
         removeCallbacks(tick)
         if (RearMedia.running) postDelayed(tick, TICK_MS)

@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
  * through [call], as it does its other extensions. Only HMC-E, signed like this app, is answered.
  * - `query`: its state, see [state].
  * - `configure`: any of [RearSettings.ENABLED], [RearSettings.VOLUME_RING], [RearSettings.PROGRESS_RING], [RearSettings.REST_SECONDS] (an int); returns the state.
+ * - `schema`: the settings page HMC-E draws, see [Schema]; `locale` in the extras picks its language.
  * - `requestScopes`: asks LSPosed for the rear launcher.
  */
 class Bridge : ContentProvider() {
@@ -45,6 +46,7 @@ class Bridge : ContentProvider() {
                     }
                 }?.commit()
             }
+            "schema" -> return Schema.build(c, extras?.getString("locale"))
             "requestScopes" -> ScopeRequester.requestScope()
             "query" -> Unit
             else -> return null

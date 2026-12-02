@@ -196,22 +196,29 @@ class NotificationPill(private val host: View) {
 
         /**
          * The panel clock pill's blur, as SmartAssistantPanel gives `time_parent` (G3.d's MIUI
-         * view blur helpers and its resources). shortcut: obfuscated G3.d is subscreencenter
-         * 426092316's; a plain dark pill stands in when it is not there.
+         * view blur helpers and its resources). The helper's names per subscreencenter build:
+         * 17 Pro G3.d with G, 17 Pro Max K3.d with F. A plain dark pill stands in otherwise.
          */
         fun clockPillLook(v: View): Boolean = runCatching {
-            val d = v.context.classLoader.loadClass("G3.d")
+            val int = Int::class.javaPrimitiveType
+            val cl = v.context.classLoader
+            // Every method is looked up before any is called, so a wrong class does nothing.
+            val (mode, rounded, colors, radius) = listOf("G3.d" to "G", "K3.d" to "F").firstNotNullOf { (c, g) ->
+                runCatching {
+                    val d = cl.loadClass(c)
+                    listOf(d.getMethod(g, View::class.java, int), d.getMethod("r", View::class.java, int),
+                        d.getMethod("p", View::class.java, IntArray::class.java, IntArray::class.java),
+                        d.getMethod("s", View::class.java, int))
+                }.getOrNull()
+            }
             val res = v.resources
             val pkg = v.context.packageName
             fun id(name: String, type: String) = res.getIdentifier(name, type, pkg).also { check(it != 0) { name } }
-            val int = Int::class.javaPrimitiveType
-            d.getMethod("G", View::class.java, int).invoke(null, v, 1)
-            d.getMethod("r", View::class.java, int).invoke(null, v, 1)
-            d.getMethod("p", View::class.java, IntArray::class.java, IntArray::class.java).invoke(null, v,
-                res.getIntArray(id("assistant_time_panel_blur_color", "array")),
+            mode.invoke(null, v, 1)
+            rounded.invoke(null, v, 1)
+            colors.invoke(null, v, res.getIntArray(id("assistant_time_panel_blur_color", "array")),
                 res.getIntArray(id("assistant_time_panel_blur_mode", "array")))
-            d.getMethod("s", View::class.java, int).invoke(null, v,
-                res.getDimensionPixelSize(id("assistant_time_blur_radius", "dimen")))
+            radius.invoke(null, v, res.getDimensionPixelSize(id("assistant_time_blur_radius", "dimen")))
         }.isSuccess
     }
 }

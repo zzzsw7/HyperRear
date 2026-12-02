@@ -22,9 +22,12 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
  *   reports as the top media session (`m2.d.q` checks that bundle) is let through too, so every
  *   player gets it.
  *
- * shortcut: obfuscated names are subscreencenter RELEASE-1.0.2609231642's (versionCode
- * 426092316); a missing one logs and leaves the native card. Find them by string anchors or
- * DexKit once a second version has to work.
+ * Class and method names are obfuscated and change between subscreencenter builds; the comments
+ * below use the 17 Pro build's. [Names.KNOWN] has one set per build, and the first set whose
+ * every class and member is there is used. An unknown build is left alone.
+ *
+ * shortcut: one hand-mapped set per build; find them by string anchors or DexKit once builds
+ * keep coming.
  */
 class RearHooks : XposedModule() {
     @Volatile private var topMediaPkg = ""
@@ -37,11 +40,16 @@ class RearHooks : XposedModule() {
     override fun onPackageReady(param: PackageReadyParam) {
         if (param.packageName != SUBSCREEN || !param.isFirstPackage) return
         val cl = param.classLoader
-        runCatching { hookCard(cl) }.onFailure { log(Log.ERROR, TAG, "card hook failed", it) }
-        runCatching { hookWhitelist(cl) }.onFailure { log(Log.ERROR, TAG, "whitelist hook failed", it) }
+        val n = Names.KNOWN.firstOrNull { it.fits(cl) } ?: run {
+            log(Log.ERROR, TAG, "unknown subscreencenter build, not hooked")
+            return
+        }
+        log(Log.INFO, TAG, "subscreencenter names: ${n.build}")
+        runCatching { hookCard(cl, n) }.onFailure { log(Log.ERROR, TAG, "card hook failed", it) }
+        runCatching { hookWhitelist(cl, n) }.onFailure { log(Log.ERROR, TAG, "whitelist hook failed", it) }
         runCatching { answerPing() }.onFailure { log(Log.ERROR, TAG, "ping receiver failed", it) }
-        runCatching { hookNotification(cl) }.onFailure { log(Log.ERROR, TAG, "notification hook failed", it) }
-        runCatching { hookCameraSwipe(cl) }.onFailure { log(Log.ERROR, TAG, "camera swipe hook failed", it) }
+        runCatching { hookNotification(cl, n) }.onFailure { log(Log.ERROR, TAG, "notification hook failed", it) }
+        runCatching { hookCameraSwipe(cl, n) }.onFailure { log(Log.ERROR, TAG, "camera swipe hook failed", it) }
     }
 
     /**
@@ -49,8 +57,8 @@ class RearHooks : XposedModule() {
      * whether it may start; while the player is on screen it may not, so a swipe on the card
      * does not throw it into the camera.
      */
-    private fun hookCameraSwipe(cl: ClassLoader) {
-        hook(cl.loadClass("Z1.b").getDeclaredMethod("g", android.view.MotionEvent::class.java)).intercept { chain ->
+    private fun hookCameraSwipe(cl: ClassLoader, n: Names) {
+        hook(cl.loadClass(n.cameraGesture).getDeclaredMethod("g", android.view.MotionEvent::class.java)).intercept { chain ->
             if (RearCardView.shownCard.get()?.onScreen() == true) false else chain.proceed()
         }
     }
@@ -60,16 +68,16 @@ class RearHooks : XposedModule() {
      * main thread, with the entry in `m1.h` (g2.b: b icon, c title, d large icon, e content) and the
      * panel in `m1.i`. While our card is on screen it becomes the card's pill instead.
      */
-    private fun hookNotification(cl: ClassLoader) {
-        val runnable = cl.loadClass("U1.h1")
+    private fun hookNotification(cl: ClassLoader, n: Names) {
+        val runnable = cl.loadClass(n.notifRunnable)
         val case = runnable.getDeclaredField("a").apply { isAccessible = true }
         val owner = runnable.getDeclaredField("b").apply { isAccessible = true }
-        val manager = cl.loadClass("U1.m1")
+        val manager = cl.loadClass(n.notifManager)
         val entryField = manager.getDeclaredField("h").apply { isAccessible = true }
         val panelField = manager.getDeclaredField("i").apply { isAccessible = true }
         val enabled = cl.loadClass("com.xiaomi.subscreencenter.NotificationPanel").getDeclaredField("r")
             .apply { isAccessible = true }
-        val entry = cl.loadClass("g2.b")
+        val entry = cl.loadClass(n.notifEntry)
         fun field(n: String) = entry.getDeclaredField(n).apply { isAccessible = true }
         val icon = field("b"); val title = field("c"); val large = field("d"); val content = field("e")
         hook(runnable.getDeclaredMethod("run")).intercept { chain ->
@@ -105,15 +113,15 @@ class RearHooks : XposedModule() {
             }
     }
 
-    private fun hookCard(cl: ClassLoader) {
+    private fun hookCard(cl: ClassLoader, n: Names) {
         // The card's Bundle: the only Bundle field of the cards' base class.
-        val bundleField = cl.loadClass("q2.v").declaredFields.single { it.type == Bundle::class.java }
+        val bundleField = cl.loadClass(n.card).declaredFields.single { it.type == Bundle::class.java }
             .apply { isAccessible = true }
         // The panel's double tap (Z1.d, DoubleClickGesture) sleeps the rear screen unless its `k`
         // is set during the touch; the native MAML card sets it ("interceptDoubleClick") from its
         // buttons. Its gestures see each event before the views, so setting it on our ACTION_DOWN
         // holds for that tap.
-        val doubleClick = cl.loadClass("Z1.d")
+        val doubleClick = cl.loadClass(n.doubleClick)
         val intercept = doubleClick.getDeclaredField("k").apply { isAccessible = true }
         fun gestureOf(context: Context): Any? {
             var c: Context? = context
@@ -123,7 +131,7 @@ class RearHooks : XposedModule() {
                 .flatMap { it.declaredFields.asSequence() }.firstOrNull { it.type == doubleClick } ?: return null
             return field.apply { isAccessible = true }.get(activity)
         }
-        hook(cl.loadClass("q2.k").getDeclaredMethod("r", Context::class.java)).intercept { chain ->
+        hook(cl.loadClass(n.mamlCard).getDeclaredMethod("r", Context::class.java)).intercept { chain ->
             val native = chain.proceed()
             val card = bundleField.get(chain.thisObject) as? Bundle
             if (card?.getString("package_name") != MUSIC_CARD) return@intercept native
@@ -144,7 +152,7 @@ class RearHooks : XposedModule() {
         }
         // The notification card's K(view) passes its Bundle to the MAML view whenever the data
         // changes (another player, new extras): the same moment feeds RearMedia.
-        cl.loadClass("q2.n").declaredMethods.filter { it.name == "K" && it.parameterCount == 1 }.forEach { k ->
+        cl.loadClass(n.notifCard).declaredMethods.filter { it.name == n.notifCardData && it.parameterCount == 1 }.forEach { k ->
             hook(k).intercept { chain ->
                 val result = chain.proceed()
                 val card = bundleField.get(chain.thisObject) as? Bundle
@@ -157,17 +165,52 @@ class RearHooks : XposedModule() {
         }
     }
 
-    private fun hookWhitelist(cl: ClassLoader) {
-        hook(cl.loadClass("m2.d").getDeclaredMethod("q", Bundle::class.java)).intercept { chain ->
+    private fun hookWhitelist(cl: ClassLoader, n: Names) {
+        hook(cl.loadClass(n.topMedia).getDeclaredMethod(n.topMediaCheck, Bundle::class.java)).intercept { chain ->
             val ok = chain.proceed() as Boolean
             if (ok) topMediaPkg = (chain.getArg(0) as Bundle).getString("packageName", "")
             ok
         }
-        hook(cl.loadClass("m2.a").getDeclaredMethod("c", String::class.java)).intercept { chain ->
+        hook(cl.loadClass(n.musicList).getDeclaredMethod("c", String::class.java)).intercept { chain ->
             val native = chain.proceed() as Boolean
             // Off, the rear screen keeps its own list too.
             native || RearSettings.enabled(settings) &&
                 (chain.getArg(0) as String?).let { it != null && it.isNotEmpty() && it == topMediaPkg }
+        }
+    }
+
+    /** One subscreencenter build's obfuscated names; field and other method names did not change. */
+    class Names(
+        val build: String,
+        val cameraGesture: String, val doubleClick: String,
+        val notifRunnable: String, val notifManager: String, val notifEntry: String,
+        val card: String, val mamlCard: String, val notifCard: String, val notifCardData: String,
+        val topMedia: String, val topMediaCheck: String, val musicList: String,
+    ) {
+        /** Every class and member the hooks use is there. */
+        fun fits(cl: ClassLoader) = runCatching {
+            cl.loadClass(cameraGesture).getDeclaredMethod("g", android.view.MotionEvent::class.java)
+            cl.loadClass(doubleClick).getDeclaredField("k")
+            cl.loadClass(notifRunnable).run { getDeclaredField("a"); getDeclaredField("b"); getDeclaredMethod("run") }
+            cl.loadClass(notifManager).run { getDeclaredField("h"); getDeclaredField("i") }
+            cl.loadClass(notifEntry).run { listOf("b", "c", "d", "e").forEach { getDeclaredField(it) } }
+            cl.loadClass("com.xiaomi.subscreencenter.NotificationPanel").getDeclaredField("r")
+            cl.loadClass(card).declaredFields.single { it.type == Bundle::class.java }
+            cl.loadClass(mamlCard).getDeclaredMethod("r", Context::class.java)
+            check(cl.loadClass(notifCard).declaredMethods.any { it.name == notifCardData && it.parameterCount == 1 })
+            cl.loadClass(topMedia).getDeclaredMethod(topMediaCheck, Bundle::class.java)
+            cl.loadClass(musicList).getDeclaredMethod("c", String::class.java)
+        }.isSuccess
+
+        companion object {
+            val KNOWN = listOf(
+                // Xiaomi 17 Pro, versionCode 426092316.
+                Names("RELEASE-1.0.2609231642", "Z1.b", "Z1.d", "U1.h1", "U1.m1", "g2.b",
+                    "q2.v", "q2.k", "q2.n", "K", "m2.d", "q", "m2.a"),
+                // Xiaomi 17 Pro Max OS4.0.6.0.XPBCNXM, versionCode 426091419.
+                Names("RELEASE-1.0.2609141923", "p2.b", "p2.c", "k2.H0", "k2.L0", "v2.b",
+                    "E2.w", "E2.j", "E2.n", "J", "A2.g", "o", "A2.a"),
+            )
         }
     }
 

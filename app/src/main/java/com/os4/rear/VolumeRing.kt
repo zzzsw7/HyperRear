@@ -84,7 +84,8 @@ class VolumeRing(private val view: View) {
 
     /** [w] x [h] is the whole rear screen. */
     fun draw(c: Canvas, w: Float, h: Float) {
-        if (!frac.isNaN()) ring.draw(c, w, h, LensRing.topY(), shown, frac)
+        // false = the top lens (the volume ring sits round the top camera).
+        if (!frac.isNaN()) ring.draw(c, w, h, false, shown, frac)
     }
 
     companion object {
@@ -109,11 +110,12 @@ class LensRing(private val dens: Float) {
     private var blurStep = -2f
     private var blurEffect: RenderEffect? = null
 
-    /** [w] x [h] is the whole rear screen; [lensY] the lens centre in pixels from its top. */
-    fun draw(c: Canvas, w: Float, h: Float, lensY: Float, shown: Float, frac: Float) {
+    /** [w] x [h] is the whole rear screen; [bottom] picks the lower lens. */
+    fun draw(c: Canvas, w: Float, h: Float, bottom: Boolean, shown: Float, frac: Float) {
         if (shown <= 0f || !c.isHardwareAccelerated) return
         val cx = lensX()
-        val cy = lensY
+        // The lower lens is the top one mirrored about the middle (the Pro Max's 447 = 596 - 149).
+        val cy = if (bottom) bottomY() else topY()
         val lens = lensR()
         val stroke = STROKE_DP * dens
         // Out of the lens: from under its edge to a gap beside it.
@@ -146,13 +148,15 @@ class LensRing(private val dens: Float) {
         // for the 17 Pro Max (its "popsicle" device, 976 x 596): the camera module is the rect
         // (7.5, 8)-(288.5, 588) and each lens is a circle 281 wide - centres (148, 149) and
         // (148, 447), radius 140.5. The 17 Pro (its "pandora", 904 x 572) puts them at the same
-        // 148-ish x with a slightly smaller module, so 148/149/447/140.5 is what a 17 Pro Max
-        // needs; scaling the 17 Pro's numbers by the screen's height, as this used to, put the
-        // rings 6px low, 6px large and 12px right of the lens.
-        private const val X_PX = 148f
-        private const val TOP_PX = 149f
-        private const val BOTTOM_PX = 447f
-        private const val R_PX = 140.5f
+        // 148-ish x with a slightly smaller module; scaling the 17 Pro's numbers by the screen's
+        // height, as this used to, put the rings 6px low, 6px large and 12px right of the lens.
+        // Both models get their own baseline, and debug.hyperrear.lens_* still overrides it live.
+        private val PRO_MAX = android.os.Build.DEVICE == "popsicle"
+        private val X_PX = if (PRO_MAX) 148f else 147.8f
+        private val TOP_PX = if (PRO_MAX) 149f else 146.5f
+        // 17 Pro's lower lens = 572 - 146.5, the same mirroring the upstream draw() does.
+        private val BOTTOM_PX = if (PRO_MAX) 447f else 425.5f
+        private val R_PX = if (PRO_MAX) 140.5f else 128.7f
         const val BLUR_DP = 10f
         private const val STROKE_DP = 3f
         private const val GAP_DP = 0f
