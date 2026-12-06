@@ -339,7 +339,7 @@ class RearPlayer(private val context: android.content.Context, private val dens:
         drawVisualizer(c, sideX, (top + clockH + iconTop) / 2f, box, if (cur != null) 1f else 0f)
         drawLyricsButton(c, sideX, iconTop + lyricsIcon.height(lyricsSide) / 2f, lyricsSide)
         if (lt > 0f && lyricsWanted) {
-            flow.sizeScale = LYRICS_SCALE
+            flow.sizeScale = LYRICS_SCALE * lyricsSize
             // It grows out of the middle as the cover row leaves, and sinks back as it returns.
             // From the panel's top edge, so the rows under the sung line stay above the bar; with
             // the bar gone to the ring, down to just above the controls.
@@ -694,6 +694,12 @@ class RearPlayer(private val context: android.content.Context, private val dens:
 
     /** HyperRear's progress ring setting, set by the card when it is shown. */
     var progressRing = false
+    /** Resting: the lyrics jump to each line instead of scrolling, as HyperImmersive's do. */
+    var idle: Boolean
+        get() = flow.idle
+        set(value) { flow.idle = value }
+    /** HyperRear's lyrics size setting, 1 for the default. */
+    var lyricsSize = 1f
     /** How far out of the lower camera the progress ring is, for the card to draw. */
     var ringShown = 0f
         private set

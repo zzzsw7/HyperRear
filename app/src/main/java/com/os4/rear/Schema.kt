@@ -16,8 +16,8 @@ import java.util.Locale
  * Strings come in [localeTag], HMC-E's own language.
  */
 internal object Schema {
-    /** The rear screen HyperRear is made for: the Xiaomi 17 Pro, 17 Pro Max and 18 Pro. */
-    private val DEVICES = setOf("pandora", "popsicle", "hongkong")
+    /** The rear screen HyperRear is made for: the Xiaomi 17 Pro, 17 Pro Max, 18 Pro and 18 Pro Max. */
+    private val DEVICES = setOf("pandora", "popsicle", "hongkong", "madrid")
 
     fun build(context: Context, localeTag: String?): Bundle {
         val c = localeTag?.let { tag ->
@@ -44,11 +44,18 @@ internal object Schema {
             },
             item("switch", RearSettings.VOLUME_RING, R.string.volume, R.string.volume_summary),
             item("switch", RearSettings.PROGRESS_RING, R.string.progress_ring, R.string.progress_ring_summary),
+            item("slider", RearSettings.LYRICS_SIZE, R.string.lyrics_size, R.string.lyrics_size_summary) {
+                putInt("min", 50)
+                putInt("max", 200)
+                putInt("detent", RearSettings.LYRICS_SIZE_DEFAULT)
+                putString("unit", "%")
+            },
             item("time", RearSettings.REST_SECONDS, R.string.rest, R.string.rest_summary) {
                 putInt("min", 10)
                 putInt("max", 3600)
                 putString("warning", c.getString(R.string.rest_never_warning))
             },
+            item("switch", RearSettings.REST_OLED, R.string.rest_oled, R.string.rest_oled_summary),
         )
         return Bundle().apply {
             // HMC-E trusts this over its own device list once HyperRear is installed.

@@ -37,8 +37,11 @@ class Bridge : ContentProvider() {
         when (method) {
             "configure" -> extras?.let { e ->
                 ScopeRequester.settings()?.edit()?.apply {
-                    for (key in listOf(RearSettings.ENABLED, RearSettings.VOLUME_RING, RearSettings.PROGRESS_RING)) {
+                    for (key in listOf(RearSettings.ENABLED, RearSettings.VOLUME_RING, RearSettings.PROGRESS_RING, RearSettings.REST_OLED)) {
                         if (e.containsKey(key)) putBoolean(key, e.getBoolean(key))
+                    }
+                    if (e.containsKey(RearSettings.LYRICS_SIZE)) {
+                        putInt(RearSettings.LYRICS_SIZE, e.getInt(RearSettings.LYRICS_SIZE).coerceIn(50, 200))
                     }
                     if (e.containsKey(RearSettings.REST_SECONDS)) {
                         putInt(RearSettings.REST_SECONDS, e.getInt(RearSettings.REST_SECONDS).coerceIn(0, 86_400))
@@ -81,8 +84,10 @@ class Bridge : ContentProvider() {
         val settings = ScopeRequester.settings()
         putBoolean(RearSettings.ENABLED, RearSettings.enabled(settings))
         putBoolean(RearSettings.VOLUME_RING, RearSettings.volumeRing(settings))
+        putBoolean(RearSettings.REST_OLED, RearSettings.restOled(settings))
         putBoolean(RearSettings.PROGRESS_RING, RearSettings.progressRing(settings))
         putInt(RearSettings.REST_SECONDS, RearSettings.restSeconds(settings))
+        putInt(RearSettings.LYRICS_SIZE, RearSettings.lyricsSize(settings))
     }
 
     override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = null

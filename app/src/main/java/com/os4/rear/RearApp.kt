@@ -17,6 +17,11 @@ object RearSettings {
     /** Seconds without a touch before the card drops to the panel's slowest refresh; 0 is never. */
     const val REST_SECONDS = "restSeconds"
     const val REST_DEFAULT = 60
+    /** At rest the backdrop goes pure black instead of dimmed, so the OLED pixels are off. */
+    const val REST_OLED = "restOled"
+    /** The lyrics' size on the card, in % of its default. */
+    const val LYRICS_SIZE = "lyricsSize"
+    const val LYRICS_SIZE_DEFAULT = 100
 
     /** The rear launcher answers this ordered broadcast while [RearHooks] is loaded there. */
     const val PING = "com.os4.rear.PING"
@@ -28,6 +33,8 @@ object RearSettings {
     fun volumeRing(p: SharedPreferences?) = p?.getBoolean(VOLUME_RING, true) ?: true
     fun progressRing(p: SharedPreferences?) = p?.getBoolean(PROGRESS_RING, true) ?: true
     fun restSeconds(p: SharedPreferences?) = p?.getInt(REST_SECONDS, REST_DEFAULT) ?: REST_DEFAULT
+    fun restOled(p: SharedPreferences?) = p?.getBoolean(REST_OLED, false) ?: false
+    fun lyricsSize(p: SharedPreferences?) = p?.getInt(LYRICS_SIZE, LYRICS_SIZE_DEFAULT) ?: LYRICS_SIZE_DEFAULT
 }
 
 class RearApp : Application() {

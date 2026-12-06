@@ -2,11 +2,15 @@
 <resources>
     <string name="player">背屏播放器</string>
     <string name="player_summary">全新设计的播放器取代背屏音乐卡片，歌词与频谱由 HMC-E 提供。切换时背屏会闪一下</string>
-    <string name="unsupported">本扩展仅支持小米 17 Pro、17 Pro Max 与小米 18 Pro</string>
+    <string name="unsupported">本扩展仅支持小米 17 Pro、17 Pro Max、小米 18 Pro 与 18 Pro Max</string>
     <string name="volume">音量环</string>
     <string name="volume_summary">调节音量时，背屏摄像头周围显示音量环，音量一目了然</string>
     <string name="progress_ring">歌词时的进度环</string>
     <string name="progress_ring_summary">打开歌词时，进度条变为下方摄像头周围的圆环，为歌词腾出更多空间</string>
+    <string name="rest_oled">休息时纯黑背景</string>
+    <string name="rest_oled_summary">进入休息后背景渐变为纯黑而不只是变暗，背屏 OLED 直接熄灭这些像素，续航更持久</string>
+    <string name="lyrics_size">歌词大小</string>
+    <string name="lyrics_size_summary">调整背屏歌词的大小，每一行都能一眼看清</string>
     <string name="rest">进入休息前等待</string>
     <string name="rest_summary">无操作达到此时长后，背屏会降低刷新率以省电（10 秒至 60 分钟，0 表示从不）</string>
     <string name="rest_never_warning">已设为从不：背屏会一直保持最高刷新率，更耗电。</string>

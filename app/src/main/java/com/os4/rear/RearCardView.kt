@@ -30,6 +30,10 @@ class RearCardView(
     private val progressRing: () -> Boolean = { true },
     /** Read each time the card is shown: HyperRear's rest delay in seconds, 0 for never. */
     private val restSeconds: () -> Int = { RearSettings.REST_DEFAULT },
+    /** Read each frame: HyperRear's pure black rest setting. */
+    private val restOled: () -> Boolean = { false },
+    /** Read each frame: the lyrics' size in % of its default. */
+    private val lyricsSize: () -> Int = { RearSettings.LYRICS_SIZE_DEFAULT },
 ) : android.widget.FrameLayout(context) {
     private val dens = resources.displayMetrics.density
     private val player = RearPlayer(context, dens) { invalidate() }
@@ -125,9 +129,15 @@ class RearCardView(
             (mode.alternativeRefreshRates.toList() + mode.refreshRate).filter { it >= 1f }.min()
         }.getOrDefault(30f)
     }
-    private val restFrameMs get() = (1000f / restRate).toLong()
+
+    /** The dim a touch found, and when: it lifts from there instead of all at once. */
+    private var shownDim = 0f
+    private var liftFrom = 0f
+    private var liftAt = 0L
 
     private fun wake() {
+        liftFrom = shownDim
+        liftAt = android.os.SystemClock.uptimeMillis()
         awakeUntil = android.os.SystemClock.uptimeMillis().let { if (restAfterMs == Long.MAX_VALUE) Long.MAX_VALUE else it + restAfterMs }
         if (resting) rest(false)
         invalidate()
@@ -150,12 +160,15 @@ class RearCardView(
         return (c as? android.app.Activity)?.window
     }
 
-    /** While resting, every redraw asked for waits for the next beat, so nothing draws between. */
+    /**
+     * While resting, every redraw asked for waits for the next beat, a second away: the lyrics and
+     * visualizer stop moving, and only the clock, the bar and the current line still update.
+     */
     override fun invalidate() {
         if (!resting) return super.invalidate()
         if (beatPending) return
         beatPending = true
-        postDelayed(beat, restFrameMs)
+        postDelayed(beat, REST_BEAT_MS)
     }
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
@@ -279,7 +292,14 @@ class RearCardView(
     private val tick = Runnable { invalidate() }
 
     override fun onDraw(c: Canvas) {
-        if (!resting && android.os.SystemClock.uptimeMillis() >= awakeUntil) rest(true)
+        // As HyperImmersive's StandBy: past the delay the backdrop fades down, then the card rests.
+        val now = android.os.SystemClock.uptimeMillis()
+        val down = if (awakeUntil == Long.MAX_VALUE) 0f
+            else ((now - awakeUntil) / REST_FADE_MS.toFloat()).coerceIn(0f, 1f)
+        if (!resting && down >= 1f) rest(true)
+        val lift = liftFrom * (1f - ((now - liftAt) / LIFT_MS.toFloat()).coerceIn(0f, 1f))
+        val dimT = maxOf(down, lift)
+        shownDim = dimT
         val w = width.toFloat()
         val h = height.toFloat()
         c.drawColor(Color.BLACK)
@@ -294,10 +314,15 @@ class RearCardView(
             c.drawRenderNode(node)
             c.drawColor(Color.argb(DIM_ALPHA, 0, 0, 0))
         }
+        if (dimT > 0f) c.drawColor(Color.argb((255 * (if (restOled()) 1f else REST_DIM) * dimT).toInt(), 0, 0, 0))
+        if (dimT > 0f && (dimT < 1f || lift > 0f)) invalidate()
         val left = cameraLeft()
         c.save()
         c.translate(left, 0f)
         player.clockAlpha = clockAlpha()
+        // Every frame: the remote prefs are in memory, so a change on HMC-E's slider shows live.
+        player.lyricsSize = lyricsSize() / 100f
+        player.idle = resting
         player.draw(c, w - left, h, w)
         c.restore()
         volume.draw(c, w, h)
@@ -347,5 +372,11 @@ class RearCardView(
         private const val BLUR_DP = 60f
         private const val DIM_ALPHA = 90
         private const val TICK_MS = 250L
+        private const val REST_BEAT_MS = 1000L
+        /** HyperImmersive's burn-in dimming: the backdrop down by this, over this long. */
+        private const val REST_DIM = 0.8f
+        private const val REST_FADE_MS = 1_200L
+        /** A touch lifts the dim over this, so the backdrop does not flash up. */
+        private const val LIFT_MS = 450L
     }
 }
