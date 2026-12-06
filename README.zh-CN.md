@@ -3,7 +3,7 @@
 <div align="center">
   <img src="docs/images/app-icon.png" alt="HyperRear 应用图标" width="128" height="128" />
   <h1>HyperRear</h1>
-  <p><strong>为小米 17 Pro 系列全面重新设计的背屏音乐播放器</strong></p>
+  <p><strong>为小米 17 Pro 系列与小米 18 Pro 全面重新设计的背屏音乐播放器</strong></p>
   <p>
     <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="官方 Telegram 群组" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="https://t.me/HyperMusicCoverEnhancedChannel"><img alt="官方 Telegram 频道" src="https://img.shields.io/badge/Telegram-Official_channel-26A5E4?style=flat-square&amp;logo=telegram" /></a>
@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> HyperRear 是 **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** 的扩展，目前是早期 Alpha 版，最新版本 [0.2.0-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.2.0-alpha) 已在 Releases 页面发布。
+> HyperRear 是 **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)** 的扩展，目前是早期 Alpha 版，最新版本 [0.3.1-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.3.1-alpha) 已在 Releases 页面发布。
 
 播放音乐时在背屏下滑，原本出现的是小米自带的音乐卡片，而且只有系统名单里的应用才有。HyperRear 把它换成全面重新设计的背屏播放器：任何播放音乐的应用都能用，封面动画和 HyperMusicCover-Enhanced 一样，歌词和频谱由 HMC-E 提供。
 
@@ -36,7 +36,7 @@
 
 ## 要求
 
-- 小米 17 Pro（已测试）或 17 Pro Max（未测试），HyperOS 4
+- 小米 17 Pro（已测试）、17 Pro Max 或 18 Pro（未测试），HyperOS 4
 - 已解锁 Bootloader、Root 和 LSPosed
 - 使用相同签名的 HyperMusicCover-Enhanced
 

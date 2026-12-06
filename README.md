@@ -3,7 +3,7 @@
 <div align="center">
   <img src="docs/images/app-icon.png" alt="HyperRear app icon" width="128" height="128" />
   <h1>HyperRear</h1>
-  <p><strong>A redesigned rear-screen music player for the Xiaomi 17 Pro series</strong></p>
+  <p><strong>A redesigned rear-screen music player for the Xiaomi 17 Pro series and Xiaomi 18 Pro</strong></p>
   <p>
     <a href="https://t.me/HyperMusicCoverEnhanced"><img alt="Official Telegram group" src="https://img.shields.io/badge/Telegram-Official_group-26A5E4?style=flat-square&amp;logo=telegram" /></a>
     <a href="https://t.me/HyperMusicCoverEnhancedChannel"><img alt="Official Telegram channel" src="https://img.shields.io/badge/Telegram-Official_channel-26A5E4?style=flat-square&amp;logo=telegram" /></a>
@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> HyperRear is an extension of **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)**. It's an early alpha. The latest build, [0.2.0-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.2.0-alpha), is on the Releases page.
+> HyperRear is an extension of **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)**. It's an early alpha. The latest build, [0.3.1-alpha](https://github.com/Lewewe/HyperRear/releases/tag/v0.3.1-alpha), is on the Releases page.
 
 Swipe down on the rear screen while music plays and you normally get Xiaomi's music card, which only shows up for apps on the system's list. HyperRear replaces it with a major redesign of the rear-screen music player: it works with any app that plays music, the cover moves the way it does in HyperMusicCover-Enhanced, and the lyrics and visualizer are powered by HMC-E.
 
@@ -36,7 +36,7 @@ Still to come: a look for the rear always-on display.
 
 ## Requirements
 
-- Xiaomi 17 Pro (tested) or 17 Pro Max (untested), on HyperOS 4
+- Xiaomi 17 Pro (tested), 17 Pro Max or 18 Pro (untested), on HyperOS 4
 - An unlocked bootloader, root and LSPosed
 - HyperMusicCover-Enhanced, signed with the same key
 

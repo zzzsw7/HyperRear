@@ -115,7 +115,7 @@ class LensRing(private val dens: Float) {
         if (shown <= 0f || !c.isHardwareAccelerated) return
         val cx = lensX()
         // The lower lens is the top one mirrored about the middle (the Pro Max's 447 = 596 - 149).
-        val cy = if (bottom) bottomY() else topY()
+        val cy = if (bottom) bottomY(h) else topY()
         val lens = lensR()
         val stroke = STROKE_DP * dens
         // Out of the lens: from under its edge to a gap beside it.
@@ -144,19 +144,23 @@ class LensRing(private val dens: Float) {
 
     companion object {
         // The lenses are the same hardware on every model, so their position is absolute pixels
-        // and not a share of the screen. The values below are MiBackscreen's calibrated profile
-        // for the 17 Pro Max (its "popsicle" device, 976 x 596): the camera module is the rect
-        // (7.5, 8)-(288.5, 588) and each lens is a circle 281 wide - centres (148, 149) and
-        // (148, 447), radius 140.5. The 17 Pro (its "pandora", 904 x 572) puts them at the same
-        // 148-ish x with a slightly smaller module; scaling the 17 Pro's numbers by the screen's
-        // height, as this used to, put the rings 6px low, 6px large and 12px right of the lens.
-        // Both models get their own baseline, and debug.hyperrear.lens_* still overrides it live.
-        private val PRO_MAX = android.os.Build.DEVICE == "popsicle"
-        private val X_PX = if (PRO_MAX) 148f else 147.8f
-        private val TOP_PX = if (PRO_MAX) 149f else 146.5f
-        // 17 Pro's lower lens = 572 - 146.5, the same mirroring the upstream draw() does.
-        private val BOTTOM_PX = if (PRO_MAX) 447f else 425.5f
-        private val R_PX = if (PRO_MAX) 140.5f else 128.7f
+        // and not a share of the screen. Each model gets its own baseline; debug.hyperrear.lens_*
+        // still overrides them live.
+        // 17 Pro (904 x 572): measured off the rear wallpaper picker's preview.
+        // 17 Pro Max (976 x 596): MiBackscreen's calibrated profile, found by zzzsw7's fork.
+        // 18 Pro (912 x 596): measured off its wallpaper picker's preview, the card 958 x 626 there
+        // (scale 0.952): lens edges x 111-360, top lens y 410-659, lower lens y 725-975.
+        private val LENS = when (android.os.Build.DEVICE) {
+            "popsicle" -> floatArrayOf(148f, 149f, 140.5f)
+            "hongkong" -> floatArrayOf(147.1f, 147.1f, 118.5f)
+            else -> floatArrayOf(147.8f, 146.5f, 128.7f)
+        }
+        private val X_PX = LENS[0]
+        private val TOP_PX = LENS[1]
+        private val R_PX = LENS[2]
+        // 下方镜头 = 上方镜头关于屏幕中线镜像（596-149=447，572-146.5=425.5）。
+        // 屏幕高度由 draw() 传进来；debug.hyperrear.lens_y2 仍可覆盖成绝对像素。
+        private const val BOTTOM_MIRRORED = -1f
         const val BLUR_DP = 10f
         private const val STROKE_DP = 3f
         private const val GAP_DP = 0f
@@ -164,7 +168,7 @@ class LensRing(private val dens: Float) {
         private var readAt = 0L
         private var x = X_PX
         private var top = TOP_PX
-        private var bottom = BOTTOM_PX
+        private var bottomYOverride = BOTTOM_MIRRORED
         private var radius = R_PX
 
         /** Live tuning, so a panel that sits differently can be dialled in without a rebuild. */
@@ -174,7 +178,7 @@ class LensRing(private val dens: Float) {
             readAt = now
             x = prop("debug.hyperrear.lens_x", X_PX)
             top = prop("debug.hyperrear.lens_y1", TOP_PX)
-            bottom = prop("debug.hyperrear.lens_y2", BOTTOM_PX)
+            bottomYOverride = prop("debug.hyperrear.lens_y2", BOTTOM_MIRRORED)
             radius = prop("debug.hyperrear.lens_r", R_PX)
         }
 
@@ -187,7 +191,7 @@ class LensRing(private val dens: Float) {
 
         fun lensX(): Float = run { refresh(); x }
         fun topY(): Float = run { refresh(); top }
-        fun bottomY(): Float = run { refresh(); bottom }
+        fun bottomY(screenH: Float): Float = run { refresh(); if (bottomYOverride > 0f) bottomYOverride else screenH - top }
         fun lensR(): Float = run { refresh(); radius }
     }
 }

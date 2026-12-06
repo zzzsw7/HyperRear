@@ -28,12 +28,11 @@ class Bridge : ContentProvider() {
         val c = context ?: return null
         val uid = Binder.getCallingUid()
         if (method == "wake" && uid == 0) return Bundle()
-        // HyperOS can hide the host's package name; its signature permission still shows.
+        // HyperOS can hide a signed host from package lookups during cross-app IPC.
         if (!(uid >= android.os.Process.FIRST_APPLICATION_UID &&
                 c.checkCallingPermission(MANAGE_EXTENSION) == PackageManager.PERMISSION_GRANTED)) {
-            val caller = runCatching { callingPackage }.getOrNull()
-            if (caller != HMC || c.packageManager.checkSignatures(caller, c.packageName) !=
-                PackageManager.SIGNATURE_MATCH) return null
+            val caller = c.packageManager.getPackagesForUid(uid)?.firstOrNull { it in HOSTS } ?: return null
+            if (c.packageManager.checkSignatures(caller, c.packageName) != PackageManager.SIGNATURE_MATCH) return null
         }
         when (method) {
             "configure" -> extras?.let { e ->
@@ -93,7 +92,7 @@ class Bridge : ContentProvider() {
     override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
 
     private companion object {
-        const val HMC = "com.yzc26623.HyperMusicCoverEnhanced"
+        val HOSTS = setOf("com.yzc26623.HyperMusicCoverEnhanced", "top.yzc26623.HMCEnhanced")
         const val MANAGE_EXTENSION = "com.yzc26623.HyperRear.permission.MANAGE_EXTENSION"
         const val HOOK_ANSWER_MS = 1_500L
     }

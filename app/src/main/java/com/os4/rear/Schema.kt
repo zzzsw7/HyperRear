@@ -12,11 +12,12 @@ import java.util.Locale
  * is in `query`'s state), `title`, `summary`, and optionally `requires` (a switch key that must
  * be on), `locked` (always grey), `restartHost` (HMC-E restarts the rear launcher after a change),
  * for "time" `min`, `max` (seconds; 0 is always allowed, meaning never) and `warning` (shown at 0).
+ * Top level `supported`: whether this phone has the rear screen HyperRear is made for.
  * Strings come in [localeTag], HMC-E's own language.
  */
 internal object Schema {
-    /** The rear screen HyperRear is made for: the Xiaomi 17 Pro and 17 Pro Max. */
-    private val DEVICES = setOf("pandora", "popsicle")
+    /** The rear screen HyperRear is made for: the Xiaomi 17 Pro, 17 Pro Max and 18 Pro. */
+    private val DEVICES = setOf("pandora", "popsicle", "hongkong")
 
     fun build(context: Context, localeTag: String?): Bundle {
         val c = localeTag?.let { tag ->
@@ -50,6 +51,8 @@ internal object Schema {
             },
         )
         return Bundle().apply {
+            // HMC-E trusts this over its own device list once HyperRear is installed.
+            putBoolean("supported", supported)
             putParcelableArrayList("groups", arrayListOf(Bundle().apply { putParcelableArrayList("items", items) }))
         }
     }

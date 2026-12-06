@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.yzc26623.HyperMusicCoverEnhanced" />
+        <package android:name="top.yzc26623.HMCEnhanced" />
+    </queries>
     <!-- HMC-E, signed like this app, reads and sets it through the bridge. -->
     <permission android:name="com.yzc26623.HyperRear.permission.MANAGE_EXTENSION"
         android:protectionLevel="signature" />
