@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lewewe (HyperRear, https://github.com/Lewewe/HyperRear)
 package com.os4.rear
 
 import android.app.Application
@@ -7,11 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
+import org.luckypray.dexkit.DexKitBridge
 
 /**
  * HyperRear inside com.xiaomi.subscreencenter, the rear screen's launcher.
@@ -26,8 +30,8 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
  * below use the 17 Pro build's. [Names.KNOWN] has one set per build, and the first set whose
  * every class and member is there is used. An unknown build is left alone.
  *
- * shortcut: one hand-mapped set per build; find them by string anchors or DexKit once builds
- * keep coming.
+ * A build with no set is looked up with DexKit ([Names.find]).
+ * shortcut: the DexKit lookup runs on every launch of such a build; cache it if launches slow down.
  */
 class RearHooks : XposedModule() {
     @Volatile private var topMediaPkg = ""
@@ -40,14 +44,27 @@ class RearHooks : XposedModule() {
     override fun onPackageReady(param: PackageReadyParam) {
         if (param.packageName != SUBSCREEN || !param.isFirstPackage) return
         val cl = param.classLoader
-        val n = Names.KNOWN.firstOrNull { it.fits(cl) } ?: run {
-            log(Log.ERROR, TAG, "unknown subscreencenter build, not hooked")
+        val app = param.applicationInfo
+        val moduleTime = java.io.File(moduleApplicationInfo.sourceDir).lastModified()
+        val guard = CrashGuard(app.deviceProtectedDataDir, "${java.io.File(app.sourceDir).lastModified()} $moduleTime")
+        if (guard.tripped) {
+            log(Log.ERROR, TAG, "the rear launcher crashed ${CrashGuard.LIMIT} times with HyperRear, not hooked")
+            runCatching { answerPing(moduleTime, CRASHED) }.onFailure { log(Log.ERROR, TAG, "ping receiver failed", it) }
             return
         }
+        val n = Names.KNOWN.firstOrNull { it.fits(cl) }
+            ?: runCatching { Names.find(app.sourceDir, Build.VERSION.INCREMENTAL) }
+                .onFailure { log(Log.WARN, TAG, "names not found", it) }.getOrNull()?.takeIf { it.fits(cl) }
+            ?: run {
+                log(Log.ERROR, TAG, "unknown subscreencenter build, not hooked")
+                runCatching { answerPing(moduleTime, UNKNOWN_BUILD) }.onFailure { log(Log.ERROR, TAG, "ping receiver failed", it) }
+                return
+            }
         log(Log.INFO, TAG, "subscreencenter names: ${n.build}")
+        runCatching { guard.watch(this) }.onFailure { log(Log.ERROR, TAG, "crash guard failed", it) }
         runCatching { hookCard(cl, n) }.onFailure { log(Log.ERROR, TAG, "card hook failed", it) }
         runCatching { hookWhitelist(cl, n) }.onFailure { log(Log.ERROR, TAG, "whitelist hook failed", it) }
-        runCatching { answerPing() }.onFailure { log(Log.ERROR, TAG, "ping receiver failed", it) }
+        runCatching { answerPing(moduleTime, null) }.onFailure { log(Log.ERROR, TAG, "ping receiver failed", it) }
         runCatching { hookNotification(cl, n) }.onFailure { log(Log.ERROR, TAG, "notification hook failed", it) }
         runCatching { hookCameraSwipe(cl, n) }.onFailure { log(Log.ERROR, TAG, "camera swipe hook failed", it) }
     }
@@ -97,16 +114,19 @@ class RearHooks : XposedModule() {
         }
     }
 
-    /** Tells HyperRear's bridge (HMC-E's setup) that this build of the hook is loaded here. */
-    private fun answerPing() {
-        val apkTime = java.io.File(moduleApplicationInfo.sourceDir).lastModified()
+    /**
+     * Tells HyperRear's bridge (HMC-E's setup) that this build of the hook is loaded here, or with
+     * a [problem] ([CRASHED], [UNKNOWN_BUILD]) why it is not.
+     */
+    private fun answerPing(apkTime: Long, problem: String?) {
         hook(Instrumentation::class.java.getDeclaredMethod("callApplicationOnCreate", Application::class.java))
             .intercept { chain ->
                 val result = chain.proceed()
                 (chain.getArg(0) as Application).registerReceiver(object : BroadcastReceiver() {
                     override fun onReceive(context: Context, intent: Intent) {
-                        resultCode = RearSettings.LOADED
+                        resultCode = if (problem == null) RearSettings.LOADED else RearSettings.NOT_HOOKED
                         getResultExtras(true).putLong(RearSettings.APK_TIME, apkTime)
+                        problem?.let { getResultExtras(true).putString(RearSettings.PROBLEM, it) }
                     }
                 }, IntentFilter(RearSettings.PING), Context.RECEIVER_EXPORTED)
                 result
@@ -204,10 +224,36 @@ class RearHooks : XposedModule() {
         }.isSuccess
 
         companion object {
+            /**
+             * Looks the names up in the rear launcher's [apk] by strings that stayed put across
+             * builds; the ones not found by string (field names, `g`, `k`, `r`, `c`) are the same
+             * as before, which [fits] checks.
+             */
+            fun find(apk: String, build: String): Names {
+                System.loadLibrary("dexkit")
+                return DexKitBridge.create(apk).use { dex ->
+                    fun cls(vararg s: String) = dex.findClass { matcher { usingStrings = s.toList() } }.single().name
+                    val notifCard = cls("notification_received")
+                    val topMedia = dex.findMethod { matcher {
+                        usingStrings = listOf("active", "packageName"); returnType = "boolean"
+                        paramTypes = listOf("android.os.Bundle")
+                    } }.single()
+                    Names("found on $build", cls("CommonLaunchCameraGesture"), cls("DoubleClickGesture"),
+                        cls("receive notification, panel enable: "), cls("post_time DESC"), cls("', mLargeIcon="),
+                        cls("mrmSnapshotPath"), cls("MamlVidget"), notifCard,
+                        dex.findMethod { matcher { declaredClass = notifCard; paramCount = 1; usingStrings = listOf("miui.rear.param") } }.single().name,
+                        topMedia.className, topMedia.name,
+                        cls("/data/system/theme_magic/users/\$user_id/subscreencenter/smart_assistant/music"))
+                }
+            }
+
             val KNOWN = listOf(
                 // Xiaomi 17 Pro, versionCode 426092316.
                 Names("RELEASE-1.0.2609231642", "Z1.b", "Z1.d", "U1.h1", "U1.m1", "g2.b",
                     "q2.v", "q2.k", "q2.n", "K", "m2.d", "q", "m2.a"),
+                // Xiaomi 17 Pro OS4.0.10.0, versionCode 426110614.
+                Names("RELEASE-1.0.2611061453", "a2.b", "a2.d", "V1.f1", "V1.k1", "h2.b",
+                    "r2.v", "r2.k", "r2.n", "K", "n2.d", "q", "n2.a"),
                 // Xiaomi 17 Pro Max OS4.0.6.0.XPBCNXM, versionCode 426091419.
                 Names("RELEASE-1.0.2609141923", "p2.b", "p2.c", "k2.H0", "k2.L0", "v2.b",
                     "E2.w", "E2.j", "E2.n", "J", "A2.g", "o", "A2.a"),
@@ -219,5 +265,7 @@ class RearHooks : XposedModule() {
         const val TAG = "HyperRear"
         const val SUBSCREEN = "com.xiaomi.subscreencenter"
         const val MUSIC_CARD = "unified.music"
+        const val CRASHED = "crashed"
+        const val UNKNOWN_BUILD = "unknownBuild"
     }
 }

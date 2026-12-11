@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lewewe (HyperRear, https://github.com/Lewewe/HyperRear)
 package com.os4.rear
 
 import android.app.Activity

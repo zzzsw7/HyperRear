@@ -15,7 +15,7 @@
 </div>
 
 > [!IMPORTANT]
-> HyperRear is an extension of **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)**. It's now in beta. The latest build, [0.4.0-beta](https://github.com/Lewewe/HyperRear/releases/tag/v0.4.0-beta), is on the Releases page.
+> HyperRear is an extension of **[HyperMusicCover-Enhanced](https://github.com/Lewewe/HyperMusicCover-Enhanced)**. It's now in beta. The latest build, [0.5.0-beta](https://github.com/Lewewe/HyperRear/releases/tag/v0.5.0-beta), is on the Releases page.
 
 Swipe down on the rear screen while music plays and you normally get Xiaomi's music card, which only shows up for apps on the system's list. HyperRear replaces it with a major redesign of the rear-screen music player: it works with any app that plays music, the cover moves the way it does in HyperMusicCover-Enhanced, and the lyrics and visualizer are powered by HMC-E.
 
@@ -57,7 +57,7 @@ To build it yourself instead:
 
 ## Status
 
-Beta, tested on the Xiaomi 17 Pro. HyperRear hooks one specific version of the rear screen's app, so a system update can switch it off until HyperRear catches up. If that happens, you get the native card back.
+Beta, tested on the Xiaomi 17 Pro. The rear screen's app changes with system updates. HyperRear knows the builds it was tested on and looks up the names it needs on newer ones, so most updates keep working. If it can't find them, or the rear screen crashes five times in a row, HyperRear steps aside and you get the native card back. HyperRear's card in HMC-E then says why and offers a **Report** button that sends the logs to the developer (this button comes with the next HMC-E update).
 
 ## Credits
 

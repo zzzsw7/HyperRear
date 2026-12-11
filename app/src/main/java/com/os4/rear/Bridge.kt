@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lewewe (HyperRear, https://github.com/Lewewe/HyperRear)
 package com.os4.rear
 
 import android.content.BroadcastReceiver
@@ -16,7 +18,8 @@ import java.util.concurrent.TimeUnit
 /**
  * HyperRear has no screen of its own: HyperMusicCover-Enhanced's Extensions page reads and sets it
  * through [call], as it does its other extensions. Only HMC-E, signed like this app, is answered.
- * - `query`: its state, see [state].
+ * - `query`: its state, see [state]; `hookProblem` ("crashed", "unknownBuild") when the rear
+ *   launcher has HyperRear in scope but left it out.
  * - `configure`: any of [RearSettings.ENABLED], [RearSettings.VOLUME_RING], [RearSettings.PROGRESS_RING], [RearSettings.REST_SECONDS] (an int); returns the state.
  * - `schema`: the settings page HMC-E draws, see [Schema]; `locale` in the extras picks its language.
  * - `requestScopes`: asks LSPosed for the rear launcher.
@@ -56,21 +59,27 @@ class Bridge : ContentProvider() {
         return state(c)
     }
 
-    /** Whether the rear launcher has this build's [RearHooks] loaded; null when it did not answer in time. */
-    private fun hookActive(c: Context): Boolean? {
+    /**
+     * Whether the rear launcher has this build's [RearHooks] loaded, and if this build stayed out
+     * on purpose, why ([RearHooks.CRASHED], [RearHooks.UNKNOWN_BUILD]); null when it did not answer in time.
+     */
+    private fun hookActive(c: Context): Pair<Boolean, String?>? {
         val done = CountDownLatch(1)
-        var active = false
+        var answer: Pair<Boolean, String?> = false to null
         val apkTime = File(c.applicationInfo.sourceDir).lastModified()
         c.sendOrderedBroadcast(Intent(RearSettings.PING).setPackage(RearHooks.SUBSCREEN)
             .addFlags(Intent.FLAG_RECEIVER_FOREGROUND), null,
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    active = resultCode == RearSettings.LOADED && apkTime > 0 &&
-                        getResultExtras(false)?.getLong(RearSettings.APK_TIME) == apkTime
+                    val extras = getResultExtras(false)
+                    // An older HyperRear's hook still loaded there answers for itself, not for this one.
+                    val ours = apkTime > 0 && extras?.getLong(RearSettings.APK_TIME) == apkTime
+                    answer = (ours && resultCode == RearSettings.LOADED) to
+                        extras?.getString(RearSettings.PROBLEM)?.takeIf { ours && resultCode == RearSettings.NOT_HOOKED }
                     done.countDown()
                 }
             }, android.os.Handler(android.os.Looper.getMainLooper()), 0, null, null)
-        return if (done.await(HOOK_ANSWER_MS, TimeUnit.MILLISECONDS)) active else null
+        return if (done.await(HOOK_ANSWER_MS, TimeUnit.MILLISECONDS)) answer else null
     }
 
     private fun state(c: Context) = Bundle().apply {
@@ -79,7 +88,11 @@ class Bridge : ContentProvider() {
         val scopeState = ScopeRequester.state()
         putString("scopeState", scopeState)
         putBoolean("scopesGranted", scopeState == "ready")
-        hookActive(c)?.let { putBoolean("hookActive", it) }
+        hookActive(c)?.let { (active, problem) ->
+            putBoolean("hookActive", active)
+            // HMC-E offers its Send logs popup while this is set.
+            problem?.let { putString("hookProblem", it) }
+        }
         putString("version", runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull())
         val settings = ScopeRequester.settings()
         putBoolean(RearSettings.ENABLED, RearSettings.enabled(settings))

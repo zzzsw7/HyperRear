@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Lewewe (HyperRear, https://github.com/Lewewe/HyperRear)
 package com.os4.rear
 
 import android.app.Application
@@ -26,6 +28,9 @@ object RearSettings {
     /** The rear launcher answers this ordered broadcast while [RearHooks] is loaded there. */
     const val PING = "com.os4.rear.PING"
     const val LOADED = 1
+    /** The answer while the hook stays out, with the reason in [PROBLEM]. */
+    const val NOT_HOOKED = 2
+    const val PROBLEM = "problem"
     /** The module APK's modified time, as the loaded hook sees it: an older hook answers another. */
     const val APK_TIME = "apkTime"
 
